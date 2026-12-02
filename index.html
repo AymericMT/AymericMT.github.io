@@ -1,5 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr">
+<!--
+  PORTFOLIO — Aymeric Millerioux--Tamain
+  Structure du fichier :
+    1. head     : métadonnées, polices, bibliothèque Three.js et styles CSS
+    2. body     : fond 3D, boutons, menu, puis une section par page (Accueil, Expérience, Projets, Veille, Compétences, Contact, Guide)
+    3. script   : navigation entre sections, barre de progression, pop-up, carrousel
+    4. script   : planétarium 3D (ciel étoilé, constellations, mode observation)
+  Un seul fichier suffit : les PDF et images sont dans le dossier documents/.
+-->
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -38,26 +47,29 @@
     *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
     html { scroll-behavior:smooth; font-size:16px; background:var(--bg); }
 
+    /* VARIABLES DE COULEURS ET DE TAILLES
+       Modifier une valeur ici change la couleur sur tout le site. */
     :root {
-      --bg:       #06080e;
+      --bg:       #06080e; /* fond principal (bleu nuit) */
       --bg2:      #090c14;
       --surface:  rgba(14,18,32,0.82);
       --surface2: rgba(19,24,40,0.85);
       --surface3: rgba(25,32,48,0.88);
       --border:   rgba(160,180,230,0.07);
       --border2:  rgba(160,180,230,0.13);
-      --gold:        #8eb4e0;
+      --gold:        #8eb4e0; /* couleur d'accent (bleu clair — le nom « gold » est un reste de l'ancienne palette) */
       --gold-light:  #b8d4f4;
       --gold-dim:    rgba(142,180,224,0.12);
-      --text:        #dce6f4;
-      --text-muted:  rgba(210,226,244,0.55);
+      --text:        #dce6f4; /* couleur du texte principal */
+      --text-muted:  rgba(210,226,244,0.55); /* texte secondaire (moins contrasté) */
       --text-dim:    rgba(210,226,244,0.28);
       --text-xdim:   rgba(210,226,244,0.10);
       --accent:      #6aa3d4;
       --radius: 1px;
-      --nav-h: 68px;
+      --nav-h: 68px; /* hauteur de la barre de navigation */
     }
 
+    /* STYLE GÉNÉRAL : fond transparent pour laisser voir le ciel 3D derrière le contenu */
     body {
       background:transparent; color:var(--text);
       font-family:'DM Sans',sans-serif; font-weight:300;
@@ -110,6 +122,7 @@
     body.obs-mode.hint-gone #obs-hint { opacity:0; }
 
     /* NAV */
+    /* Barre de navigation fixe en haut, avec effet de flou */
     nav {
       position:fixed; top:0; left:0; right:0; z-index:200;
       height:var(--nav-h); display:flex; align-items:center; justify-content:space-between;
@@ -151,10 +164,12 @@
     .nav-social-btn:hover { color:var(--gold); }
 
     /* LAYOUT */
+    /* Chaque section est cachée par défaut ; « .active » l'affiche, « .visible » lance le fondu (voir show() dans le JavaScript) */
     .page { min-height:100vh; display:none; opacity:0; transform:translateY(14px); transition:opacity 0.55s ease,transform 0.55s ease; }
     .page.active { display:block; }
     .page.visible { opacity:1; transform:translateY(0); }
     #home.active { display:flex; }
+    /* Conteneur centré qui contient le contenu de chaque section */
     .inner { max-width:1160px; margin:0 auto; padding:calc(var(--nav-h) + 64px) 56px 80px; }
 
     /* SECTION HEADER */
@@ -192,6 +207,7 @@
     .meta-item .label { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.2em; text-transform:uppercase; color:var(--text-dim); margin-bottom:6px; }
     .meta-item .val { font-size:14px; color:var(--text); }
     .home-actions { margin-top:40px; display:flex; gap:14px; align-items:center; }
+    /* Boutons : « .btn-gold » = plein, « .btn-outline » = avec contour */
     .btn-gold {
       display:inline-flex; align-items:center; gap:10px; padding:13px 30px;
       background:var(--gold); color:var(--bg); font-family:'DM Sans',sans-serif;
@@ -207,6 +223,7 @@
     }
     .btn-outline:hover { border-color:var(--gold); color:var(--gold); }
     .skills-strip { margin-top:52px; padding-top:36px; border-top:1px solid var(--border); display:flex; gap:10px; flex-wrap:wrap; }
+    /* Petites pastilles de technologies sur l'accueil */
     .skill-pill {
       font-family:'DM Mono',monospace; font-size:9.5px; letter-spacing:0.1em; text-transform:uppercase;
       color:var(--text-dim); padding:5px 13px; border:1px solid var(--border); transition:all 0.25s;
@@ -368,17 +385,56 @@
     .footer-l { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-dim); }
     .footer-r { font-family:'Cormorant Garamond',serif; font-size:15px; color:var(--gold); }
 
-    /* OBS TOOLTIP */
+    /* ── POP-UP « MODE OBSERVATION » (bas droite) ──
+       Reste affichée tant qu'on ne clique pas sur la croix.
+       Un clic sur la pop-up ouvre la page « Guide ». */
     #obs-tooltip {
       position:fixed; bottom:90px; right:32px; z-index:490;
       background:rgba(8,10,18,0.92); backdrop-filter:blur(12px);
       border:1px solid rgba(142,180,224,0.35); color:var(--text-muted);
       font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.08em;
-      padding:14px 18px; max-width:260px; line-height:1.7; pointer-events:none;
-      opacity:0; transform:translateY(6px); transition:opacity 0.5s ease,transform 0.5s ease;
+      padding:14px 38px 14px 18px; max-width:270px; line-height:1.7;
+      cursor:pointer;                       /* main au survol : elle est cliquable */
+      opacity:0; pointer-events:none;       /* invisible et non cliquable au départ */
+      transform:translateY(6px);
+      transition:opacity 0.5s ease, transform 0.5s ease, border-color 0.3s;
     }
     #obs-tooltip strong { color:var(--gold); display:block; margin-bottom:4px; letter-spacing:0.14em; text-transform:uppercase; }
-    #obs-tooltip.visible { opacity:1; transform:translateY(0); }
+    /* Classe ajoutée en JavaScript pour afficher la pop-up */
+    #obs-tooltip.visible { opacity:1; transform:translateY(0); pointer-events:auto; }
+    #obs-tooltip:hover { border-color:var(--gold); }
+    #obs-tooltip .tip-more { display:block; margin-top:8px; color:var(--gold); }  /* « Comment ça marche ? → » */
+    /* Bouton croix en haut à droite de la pop-up */
+    #obs-tooltip-close {
+      position:absolute; top:6px; right:8px; background:none; border:none;
+      color:var(--text-dim); font-size:13px; cursor:pointer; padding:2px 6px; transition:color 0.2s;
+    }
+    #obs-tooltip-close:hover { color:var(--gold); }
+    /* En mode observation, on masque la pop-up pour ne pas gêner la vue du ciel */
+    body.obs-mode #obs-tooltip { display:none; }
+
+    /* ── CARROUSEL DES CAPTURES D'ÉCRAN (projet ImpriFrais) ──
+       Les images sont alignées horizontalement ; le navigateur
+       "accroche" chaque image au centre (scroll-snap). */
+    .carousel-track {
+      display:flex; overflow-x:auto; scroll-snap-type:x mandatory;
+      scrollbar-width:none; cursor:grab; -webkit-overflow-scrolling:touch;
+    }
+    .carousel-track::-webkit-scrollbar { display:none; }       /* cache la barre de défilement */
+    .carousel-track.dragging { cursor:grabbing; scroll-snap-type:none; }  /* pendant le glisser à la souris */
+    .carousel-slide {
+      flex:0 0 100%;                       /* une image = toute la largeur visible */
+      scroll-snap-align:center;
+      display:flex; flex-direction:column; align-items:center;
+      padding:24px 24px 8px;
+    }
+    /* Sélecteur plus précis que « .project-preview img » pour garder la taille d'origine des captures */
+    .project-preview .carousel-slide img {
+      width:auto; max-width:100%; max-height:380px; object-fit:contain;
+      border:1px solid var(--border2); user-select:none; -webkit-user-drag:none;
+    }
+    .carousel-caption { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.14em; text-transform:uppercase; color:var(--gold); margin-top:14px; }
+    .carousel-hint { text-align:center; font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.18em; text-transform:uppercase; color:var(--text-dim); padding:6px 0 16px; }
 
     /* ANIMATIONS */
     @keyframes fadeUp { from { opacity:0; transform:translateY(22px); } to { opacity:1; transform:translateY(0); } }
@@ -401,40 +457,8 @@
     body.nav-open #nav-hamburger span:nth-child(2) { opacity:0; }
     body.nav-open #nav-hamburger span:nth-child(3) { transform:translateY(-6px) rotate(-45deg); }
 
-    /* ONBOARDING BANNER */
-    #onboarding-bar {
-      position:fixed; bottom:0; left:0; right:0; z-index:9000;
-      background:rgba(6,9,16,0.97); border-top:1px solid rgba(142,180,224,0.2);
-      backdrop-filter:blur(20px);
-      display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
-      padding:14px 32px; gap:12px;
-      transform:translateY(0); transition:transform 0.5s ease, opacity 0.5s ease;
-    }
-    #onboarding-bar.hidden { transform:translateY(100%); opacity:0; pointer-events:none; }
-    .ob-text {
-      font-family:'DM Mono',monospace; font-size:11px; letter-spacing:0.08em;
-      color:rgba(210,226,244,0.6); display:flex; align-items:center; gap:10px; flex-wrap:wrap;
-    }
-    .ob-text strong { color:var(--gold); }
-    .ob-pills { display:flex; gap:8px; flex-wrap:wrap; }
-    .ob-pill {
-      font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.08em;
-      color:var(--gold); padding:5px 13px; border:1px solid rgba(142,180,224,0.28);
-      background:rgba(142,180,224,0.05); cursor:pointer; transition:all 0.2s; white-space:nowrap;
-    }
-    .ob-pill:hover { background:rgba(142,180,224,0.15); border-color:var(--gold); }
-    .ob-close {
-      font-family:'DM Mono',monospace; font-size:9px; letter-spacing:0.12em;
-      text-transform:uppercase; color:rgba(210,226,244,0.25); background:none;
-      border:none; cursor:pointer; padding:6px; transition:color 0.2s; flex-shrink:0;
-    }
-    .ob-close:hover { color:var(--gold); }
-
-    @media (max-width:960px) {
-      #onboarding-bar { padding:12px 16px; }
-      .ob-pills { gap:6px; }
-    }
-
+    /* RESPONSIVE : adaptations pour tablettes et mobiles (écrans de moins de 960 px) :
+       menu hamburger, grilles passées sur une seule colonne, marges réduites */
     @media (max-width:960px) {
       #nav-hamburger { display:flex; }
       .nav-links {
@@ -461,29 +485,42 @@
   </style>
 </head>
 <body>
+  <!-- Barre de progression du défilement (en haut de l'écran) -->
   <div id="progress-bar"></div>
+  <!-- Zone de dessin WebGL : affiche le ciel étoilé en arrière-plan -->
   <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <!-- Calque invisible qui capte le glisser de la souris en mode observation -->
   <div id="obs-overlay"></div>
+  <!-- Conteneur des étiquettes de constellations -->
   <div id="label-renderer"></div>
 
+  <!-- Bouton « Observer » / « Portfolio » (bascule le mode observation) -->
   <button id="obs-btn" onclick="toggleObs()" aria-label="Mode observation — explorer le ciel étoilé">
     <svg class="obs-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
       <circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
     </svg>
     <span id="obs-label">Observer</span>
   </button>
-  <div id="obs-tooltip">
-    <strong>Mode observation</strong> Explorez le ciel étoilé en 3D.<br>
-    Glissez pour pivoter · Survolez les constellations
+  <!-- Pop-up d'aide en bas à droite : un clic ouvre la page « Guide », la croix la ferme définitivement -->
+  <div id="obs-tooltip" onclick="show('guide')">
+    <!-- event.stopPropagation() évite que le clic sur la croix ouvre aussi le Guide -->
+    <button id="obs-tooltip-close" aria-label="Fermer" onclick="event.stopPropagation();closeTooltip()">✕</button>
+    <strong>Mode observation</strong>
+    Explorez le ciel étoilé en 3D.
+    <span class="tip-more">Comment ça marche ? →</span>
   </div>
+  <!-- Petit message affiché 3 secondes quand on entre en mode observation -->
+  <!-- Indication affichée brièvement en mode observation -->
   <div id="obs-hint">Glisser pour explorer · Survoler les constellations</div>
 
   <!-- NAV -->
+  <!-- BARRE DE NAVIGATION : logo, liens des sections, réseaux et CV -->
   <nav>
     <div class="nav-logo" onclick="show('home')">Aymeric Millerioux--Tamain</div>
     <button id="nav-hamburger" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">
       <span></span><span></span><span></span>
     </button>
+    <!-- Liens du menu : chaque lien appelle show() pour afficher la section correspondante -->
     <ul class="nav-links">
       <li><a href="#" onclick="return show('home')" id="nav-home" class="active">Accueil</a></li>
       <li><a href="#" onclick="return show('experience')" id="nav-experience">Expérience</a></li>
@@ -567,6 +604,7 @@
 
       <!-- INORE -->
       <div class="xp-block">
+        <!-- En-tête de l'expérience : poste, entreprise et période -->
         <div class="xp-header">
           <div>
             <div class="xp-title">Développeur web</div>
@@ -575,6 +613,7 @@
           </div>
           <div class="xp-period">Janv. – Mars 2026<br>8 semaines</div>
         </div>
+        <!-- Description, technologies utilisées et documents associés -->
         <div class="xp-body">
           <p class="xp-desc">
             PME d'impression sans service informatique internalisé. Mission principale : concevoir, développer et mettre en production <strong style="color:var(--text)">ImpriFrais</strong>, une application web interne de gestion des frais professionnels. Les employés remettaient leurs justificatifs sur papier ou par e-mail — j'ai automatisé l'ensemble du processus de la saisie à l'export comptable. En parallèle : maintenance et amélioration du site vitrine WordPress.
@@ -605,6 +644,7 @@
 
       <!-- CENTRES SOCIAUX -->
       <div class="xp-block">
+        <!-- En-tête de l'expérience : poste, entreprise et période -->
         <div class="xp-header">
           <div>
             <div class="xp-title">Technicien informatique</div>
@@ -613,6 +653,7 @@
           </div>
           <div class="xp-period">Juin – Juil. 2025<br>5 semaines</div>
         </div>
+        <!-- Description, technologies utilisées et documents associés -->
         <div class="xp-body">
           <p class="xp-desc">
             Support utilisateur, maintenance matérielle et administration du parc informatique au sein d'une fédération associative du secteur social. Gestion des incidents quotidiens, reconfiguration des équipements réseau, résolution de problèmes logiciels.
@@ -645,116 +686,26 @@
       </div>
 
       <!-- IMPRIFRAIS -->
+      <!-- CARTE PROJET : visuel, description, points clés, technologies, liens -->
       <div class="project-card">
-        <div class="project-preview" id="imprifrais-preview" style="min-height:320px;background:#06090f;">
-          <svg viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
-            <defs>
-              <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#06090f"/>
-                <stop offset="100%" stop-color="#0b1020"/>
-              </linearGradient>
-              <linearGradient id="bar1" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#8eb4e0" stop-opacity="0.9"/>
-                <stop offset="100%" stop-color="#5a8ac4" stop-opacity="0.7"/>
-              </linearGradient>
-              <linearGradient id="bar2" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#6aa3d4" stop-opacity="0.7"/>
-                <stop offset="100%" stop-color="#4a7ab4" stop-opacity="0.5"/>
-              </linearGradient>
-            </defs>
-            <!-- fond -->
-            <rect width="900" height="320" fill="url(#bg)"/>
-            <!-- barre nav simulée -->
-            <rect x="0" y="0" width="900" height="44" fill="rgba(10,15,28,0.95)" rx="0"/>
-            <circle cx="24" cy="22" r="8" fill="rgba(142,180,224,0.15)" stroke="rgba(142,180,224,0.3)" stroke-width="1"/>
-            <text x="44" y="27" font-family="monospace" font-size="11" fill="rgba(142,180,224,0.7)" letter-spacing="1">ImpriFrais</text>
-            <text x="520" y="27" font-family="monospace" font-size="9" fill="rgba(142,180,224,0.35)" letter-spacing="1">Tableau de bord</text>
-            <text x="620" y="27" font-family="monospace" font-size="9" fill="rgba(142,180,224,0.35)" letter-spacing="1">Mes frais</text>
-            <text x="700" y="27" font-family="monospace" font-size="9" fill="rgba(142,180,224,0.35)" letter-spacing="1">Comptabilité</text>
-            <rect x="820" y="11" width="64" height="22" rx="1" fill="rgba(142,180,224,0.12)" stroke="rgba(142,180,224,0.3)" stroke-width="1"/>
-            <text x="852" y="26" font-family="monospace" font-size="9" fill="#8eb4e0" text-anchor="middle">+ Nouveau</text>
-            <!-- sidebar -->
-            <rect x="0" y="44" width="170" height="276" fill="rgba(8,12,22,0.8)"/>
-            <rect x="12" y="62" width="146" height="30" rx="2" fill="rgba(142,180,224,0.12)" stroke="rgba(142,180,224,0.2)" stroke-width="1"/>
-            <text x="24" y="82" font-family="monospace" font-size="10" fill="#8eb4e0">◆ Dashboard</text>
-            <text x="24" y="114" font-family="monospace" font-size="10" fill="rgba(142,180,224,0.4)">  Mes frais</text>
-            <text x="24" y="138" font-family="monospace" font-size="10" fill="rgba(142,180,224,0.4)">  Ajouter un frais</text>
-            <text x="24" y="162" font-family="monospace" font-size="10" fill="rgba(142,180,224,0.4)">  Justificatifs</text>
-            <text x="24" y="186" font-family="monospace" font-size="10" fill="rgba(142,180,224,0.4)">  Export PDF</text>
-            <line x1="0" y1="210" x2="170" y2="210" stroke="rgba(142,180,224,0.06)" stroke-width="1"/>
-            <text x="24" y="232" font-family="monospace" font-size="10" fill="rgba(142,180,224,0.25)">  Utilisateurs</text>
-            <text x="24" y="256" font-family="monospace" font-size="10" fill="rgba(142,180,224,0.25)">  Catégories</text>
-            <!-- contenu principal -->
-            <!-- KPI cards -->
-            <rect x="186" y="58" width="150" height="64" rx="2" fill="rgba(14,20,38,0.9)" stroke="rgba(142,180,224,0.12)" stroke-width="1"/>
-            <text x="200" y="80" font-family="monospace" font-size="8" fill="rgba(142,180,224,0.45)" letter-spacing="1">FRAIS CE MOIS</text>
-            <text x="200" y="104" font-family="sans-serif" font-size="22" fill="#8eb4e0" font-weight="200">1 247 €</text>
-
-            <rect x="350" y="58" width="150" height="64" rx="2" fill="rgba(14,20,38,0.9)" stroke="rgba(142,180,224,0.12)" stroke-width="1"/>
-            <text x="364" y="80" font-family="monospace" font-size="8" fill="rgba(142,180,224,0.45)" letter-spacing="1">EN ATTENTE</text>
-            <text x="364" y="104" font-family="sans-serif" font-size="22" fill="#6aa3d4" font-weight="200">3</text>
-
-            <rect x="514" y="58" width="150" height="64" rx="2" fill="rgba(14,20,38,0.9)" stroke="rgba(142,180,224,0.12)" stroke-width="1"/>
-            <text x="528" y="80" font-family="monospace" font-size="8" fill="rgba(142,180,224,0.45)" letter-spacing="1">VALIDÉS</text>
-            <text x="528" y="104" font-family="sans-serif" font-size="22" fill="#5a9e78" font-weight="200">12</text>
-
-            <rect x="678" y="58" width="194" height="64" rx="2" fill="rgba(14,20,38,0.9)" stroke="rgba(142,180,224,0.12)" stroke-width="1"/>
-            <text x="692" y="80" font-family="monospace" font-size="8" fill="rgba(142,180,224,0.45)" letter-spacing="1">TOTAL TVA RÉCUP.</text>
-            <text x="692" y="104" font-family="sans-serif" font-size="22" fill="#8eb4e0" font-weight="200">214 €</text>
-
-            <!-- graphique mensuel -->
-            <rect x="186" y="138" width="340" height="160" rx="2" fill="rgba(14,20,38,0.9)" stroke="rgba(142,180,224,0.09)" stroke-width="1"/>
-            <text x="200" y="158" font-family="monospace" font-size="8" fill="rgba(142,180,224,0.45)" letter-spacing="1">ÉVOLUTION MENSUELLE</text>
-            <!-- barres -->
-            <rect x="212" y="242" width="22" height="36" rx="1" fill="url(#bar2)" opacity="0.7"/>
-            <rect x="248" y="228" width="22" height="50" rx="1" fill="url(#bar2)" opacity="0.7"/>
-            <rect x="284" y="210" width="22" height="68" rx="1" fill="url(#bar2)" opacity="0.8"/>
-            <rect x="320" y="235" width="22" height="43" rx="1" fill="url(#bar2)" opacity="0.7"/>
-            <rect x="356" y="205" width="22" height="73" rx="1" fill="url(#bar1)" opacity="0.95"/>
-            <rect x="392" y="225" width="22" height="53" rx="1" fill="url(#bar2)" opacity="0.6"/>
-            <rect x="428" y="238" width="22" height="40" rx="1" fill="url(#bar2)" opacity="0.5"/>
-            <text x="223" y="288" font-family="monospace" font-size="7" fill="rgba(142,180,224,0.3)" text-anchor="middle">Oct</text>
-            <text x="259" y="288" font-family="monospace" font-size="7" fill="rgba(142,180,224,0.3)" text-anchor="middle">Nov</text>
-            <text x="295" y="288" font-family="monospace" font-size="7" fill="rgba(142,180,224,0.3)" text-anchor="middle">Déc</text>
-            <text x="331" y="288" font-family="monospace" font-size="7" fill="rgba(142,180,224,0.3)" text-anchor="middle">Jan</text>
-            <text x="367" y="288" font-family="monospace" font-size="7" fill="#8eb4e0" text-anchor="middle">Fév</text>
-            <text x="403" y="288" font-family="monospace" font-size="7" fill="rgba(142,180,224,0.3)" text-anchor="middle">Mar</text>
-            <text x="439" y="288" font-family="monospace" font-size="7" fill="rgba(142,180,224,0.3)" text-anchor="middle">Avr</text>
-
-            <!-- liste frais récents -->
-            <rect x="540" y="138" width="332" height="160" rx="2" fill="rgba(14,20,38,0.9)" stroke="rgba(142,180,224,0.09)" stroke-width="1"/>
-            <text x="554" y="158" font-family="monospace" font-size="8" fill="rgba(142,180,224,0.45)" letter-spacing="1">FRAIS RÉCENTS</text>
-            <!-- ligne 1 -->
-            <line x1="554" y1="172" x2="858" y2="172" stroke="rgba(142,180,224,0.05)" stroke-width="1"/>
-            <rect x="554" y="176" width="6" height="6" rx="1" fill="#5a9e78"/>
-            <text x="568" y="184" font-family="monospace" font-size="9" fill="rgba(210,226,244,0.7)">Déjeuner client — Novotel</text>
-            <text x="820" y="184" font-family="monospace" font-size="9" fill="#8eb4e0" text-anchor="end">87,50 €</text>
-            <!-- ligne 2 -->
-            <line x1="554" y1="196" x2="858" y2="196" stroke="rgba(142,180,224,0.05)" stroke-width="1"/>
-            <rect x="554" y="200" width="6" height="6" rx="1" fill="#5a9e78"/>
-            <text x="568" y="208" font-family="monospace" font-size="9" fill="rgba(210,226,244,0.7)">Carburant — Total Nevers</text>
-            <text x="820" y="208" font-family="monospace" font-size="9" fill="#8eb4e0" text-anchor="end">62,00 €</text>
-            <!-- ligne 3 -->
-            <line x1="554" y1="220" x2="858" y2="220" stroke="rgba(142,180,224,0.05)" stroke-width="1"/>
-            <rect x="554" y="224" width="6" height="6" rx="1" fill="#e8a838"/>
-            <text x="568" y="232" font-family="monospace" font-size="9" fill="rgba(210,226,244,0.7)">Péage A77 — aller-retour</text>
-            <text x="820" y="232" font-family="monospace" font-size="9" fill="#8eb4e0" text-anchor="end">34,20 €</text>
-            <!-- ligne 4 -->
-            <line x1="554" y1="244" x2="858" y2="244" stroke="rgba(142,180,224,0.05)" stroke-width="1"/>
-            <rect x="554" y="248" width="6" height="6" rx="1" fill="#5a9e78"/>
-            <text x="568" y="256" font-family="monospace" font-size="9" fill="rgba(210,226,244,0.7)">Matériel bureau — Leroy Merlin</text>
-            <text x="820" y="256" font-family="monospace" font-size="9" fill="#8eb4e0" text-anchor="end">43,80 €</text>
-            <!-- ligne 5 -->
-            <line x1="554" y1="268" x2="858" y2="268" stroke="rgba(142,180,224,0.05)" stroke-width="1"/>
-            <rect x="554" y="272" width="6" height="6" rx="1" fill="#5a9e78"/>
-            <text x="568" y="280" font-family="monospace" font-size="9" fill="rgba(210,226,244,0.7)">Hébergement — Ibis Chalon</text>
-            <text x="820" y="280" font-family="monospace" font-size="9" fill="#8eb4e0" text-anchor="end">98,00 €</text>
-
-            <!-- badge OCR en overlay -->
-            <rect x="186" y="138" width="340" height="0" rx="2"/>
-            <rect x="340" y="175" width="80" height="18" rx="9" fill="rgba(90,158,120,0.25)" stroke="rgba(90,158,120,0.5)" stroke-width="1"/>
-            <text x="380" y="188" font-family="monospace" font-size="8" fill="#5a9e78" text-anchor="middle" letter-spacing="0.5">✓ OCR actif</text>
-          </svg>
+        <!-- Visuel du projet : 3 captures d'écran que l'on fait glisser (souris ou doigt).
+             Les images se trouvent dans le dossier documents/ -->
+        <div class="project-preview" id="imprifrais-preview" style="display:block;min-height:0;">
+          <div class="carousel-track" id="imprifrais-track">
+            <div class="carousel-slide">
+              <img src="documents/imprifrais-1-connexion.png" alt="ImpriFrais — page de connexion" draggable="false">
+              <div class="carousel-caption">1 / 3 — Connexion</div>
+            </div>
+            <div class="carousel-slide">
+              <img src="documents/imprifrais-2-compta.png" alt="ImpriFrais — espace comptabilité" draggable="false">
+              <div class="carousel-caption">2 / 3 — Espace comptabilité</div>
+            </div>
+            <div class="carousel-slide">
+              <img src="documents/imprifrais-3-ajout-frais.png" alt="ImpriFrais — ajout d'un frais" draggable="false">
+              <div class="carousel-caption">3 / 3 — Ajout d'un frais</div>
+            </div>
+          </div>
+          <div class="carousel-hint">← Faire glisser pour voir les captures →</div>
         </div>
         <div class="project-body">
           <div class="project-num">Projet 01 — Mission en entreprise · 2026</div>
@@ -791,6 +742,7 @@
       </div>
 
       <!-- ICGO -->
+      <!-- CARTE PROJET : visuel, description, points clés, technologies, liens -->
       <div class="project-card">
         <div class="project-body">
           <div class="project-num">Projet 02 — Application client-serveur · C# / SQL Server</div>
@@ -823,6 +775,7 @@
       </div>
 
       <!-- GSB -->
+      <!-- CARTE PROJET : visuel, description, points clés, technologies, liens -->
       <div class="project-card">
         <div class="project-body">
           <div class="project-num">Projet 03 — Application web MVC · PHP / MySQL</div>
@@ -868,12 +821,14 @@
         <p class="lead">Suivi actif des évolutions de l'intelligence artificielle appliquée à la santé — avancées cliniques, enjeux réglementaires et perspectives éthiques. Octobre 2025 – Avril 2026.</p>
       </div>
 
+      <!-- Chiffres clés de la veille technologique -->
       <div class="veille-strip">
         <div class="stat-cell"><div class="stat-num">7</div><div class="stat-label">Mois de veille active</div></div>
         <div class="stat-cell"><div class="stat-num">1 450</div><div class="stat-label">DM IA approuvés par la FDA (avril 2026)</div></div>
         <div class="stat-cell"><div class="stat-num">74 %</div><div class="stat-label">des pays UE utilisent l'IA pour le diagnostic</div></div>
       </div>
 
+      <!-- Frise chronologique des articles de veille -->
       <div class="veille-timeline">
 
         <div class="timeline-group">
@@ -992,6 +947,7 @@
         <p class="lead">Technologies maîtrisées à travers des projets réels — du développement applicatif au déploiement en production.</p>
       </div>
 
+      <!-- Grille des compétences, regroupées par catégorie -->
       <div class="skills-grid">
         <div class="skill-cell">
           <div class="skill-category">Langages</div>
@@ -1074,6 +1030,7 @@
         <p class="lead">Disponible pour un poste junior en développement web ou applicatif. Mobile sur toute la France, réponse sous 24 h.</p>
       </div>
 
+      <!-- Cartes de contact : e-mail et liens vers les profils -->
       <div class="contact-grid">
         <div class="contact-card">
           <div class="contact-label">E-mail</div>
@@ -1117,6 +1074,7 @@
         </div>
       </div>
 
+      <!-- Encadré « Ce que je recherche » -->
       <div class="what-i-want">
         <div class="block-title">Ce que je recherche</div>
         <div class="what-i-want-grid">
@@ -1138,7 +1096,44 @@
     </div>
   </section>
 
+  <!-- ═══════════ GUIDE ═══════════
+       Page ouverte depuis la pop-up en bas à droite.
+       Elle n'apparaît pas dans le menu : on y accède uniquement via la pop-up. -->
+  <section id="guide" class="page">
+    <div class="inner">
+      <div class="section-head">
+        <p class="eyebrow">Guide</p>
+        <h2>Comment fonctionne<br><em>ce site</em></h2>
+        <div class="rule"></div>
+        <p class="lead">Un portfolio en une seule page, avec un ciel étoilé interactif en arrière-plan.</p>
+      </div>
+
+      <!-- Grille des compétences, regroupées par catégorie -->
+      <div class="skills-grid">
+        <div class="skill-cell">
+          <div class="skill-category">Navigation</div>
+          <p class="want-text">Le menu en haut permet de passer d'une section à l'autre : Expérience, Projets, Veille tech, Compétences et Contact. Sur mobile, il se trouve derrière le bouton à trois barres.</p>
+        </div>
+        <div class="skill-cell">
+          <div class="skill-category">Mode observation</div>
+          <p class="want-text">Le bouton « Observer » en bas à droite masque le contenu pour laisser place au ciel étoilé. Le bouton « Portfolio » permet de revenir au site.</p>
+        </div>
+        <div class="skill-cell">
+          <div class="skill-category">Explorer le ciel</div>
+          <p class="want-text">En mode observation, glissez pour faire pivoter le ciel. Survolez une constellation pour la mettre en surbrillance, puis cliquez dessus pour lire son histoire.</p>
+        </div>
+        <div class="skill-cell">
+          <div class="skill-category">Projets &amp; documents</div>
+          <p class="want-text">Chaque expérience et chaque projet propose ses documents en PDF (rapport, attestations, documentation technique). Dans ImpriFrais, faites glisser les captures d'écran pour les parcourir.</p>
+        </div>
+      </div>
+
+      <a class="btn-gold" href="#" onclick="return show('home')">← Retour à l'accueil</a>
+    </div>
+  </section>
+
   <!-- FOOTER -->
+  <!-- PIED DE PAGE commun à toutes les sections -->
   <footer>
     <div class="footer-l">Aymeric Millerioux--Tamain · Développeur Web & Applicatif · 2026</div>
     <div style="display:flex;align-items:center;gap:20px;">
@@ -1158,72 +1153,108 @@
     </div>
   </footer>
 
-  <!-- BANNIÈRE ONBOARDING -->
-  <div id="onboarding-bar">
-    <div class="ob-text">
-      <strong>Bienvenue</strong>
-      Naviguez entre les sections via le menu en haut — ou explorez directement :
-    </div>
-    <div class="ob-pills">
-      <span class="ob-pill" onclick="show('experience');dismissOnboarding()">Expérience →</span>
-      <span class="ob-pill" onclick="show('projets');dismissOnboarding()">Projets →</span>
-      <span class="ob-pill" onclick="show('veille');dismissOnboarding()">Veille tech →</span>
-      <span class="ob-pill" onclick="show('competences');dismissOnboarding()">Compétences →</span>
-      <span class="ob-pill" onclick="show('contact');dismissOnboarding()">Contact →</span>
-    </div>
-    <button class="ob-close" onclick="dismissOnboarding()">✕ fermer</button>
-  </div>
-
+  <!-- ═══════════ SCRIPT PRINCIPAL : navigation, barre de progression, pop-up, carrousel ═══════════ -->
   <script>
-    const PAGES = ['home','experience','projets','veille','competences','contact'];
-    let current = 'home';
+    // ─────────────────────────────────────────────
+    //  NAVIGATION ENTRE LES SECTIONS (SPA)
+    //  Toutes les sections sont dans la même page HTML.
+    //  On n'en affiche qu'une à la fois, sans recharger la page.
+    // ─────────────────────────────────────────────
 
+    // Liste des identifiants de sections (doivent correspondre aux id des sections de la page)
+    const PAGES = ['home','experience','projets','veille','competences','contact','guide'];
+    let current = 'home';   // section actuellement affichée
+
+    // Affiche la section demandée et masque toutes les autres
     function show(id) {
+      // 1) On cache toutes les sections et on désactive tous les liens du menu
       PAGES.forEach(p => {
-        const el = document.getElementById(p);
-        const nav = document.getElementById('nav-' + p);
+        const el = document.getElementById(p);          // la section
+        const nav = document.getElementById('nav-' + p); // son lien dans le menu (peut ne pas exister, ex. « guide »)
         if (el) { el.classList.remove('visible','active'); el.style.display='none'; }
         if (nav) nav.classList.remove('active');
       });
+
+      // 2) On affiche la section choisie
       const target = document.getElementById(id);
       const navTarget = document.getElementById('nav-' + id);
       if (target) {
+        // L'accueil utilise flex (centrage vertical), les autres sections block
         target.style.display = id === 'home' ? 'flex' : 'block';
         target.classList.add('active');
-        if (navTarget) navTarget.classList.add('active');
+        if (navTarget) navTarget.classList.add('active'); // souligne le lien du menu
+        // Double requestAnimationFrame : laisse le navigateur afficher la section
+        // avant d'ajouter « visible », ce qui déclenche l'animation de fondu
         requestAnimationFrame(() => requestAnimationFrame(() => target.classList.add('visible')));
-        window.scrollTo({ top:0, behavior:'instant' });
+        window.scrollTo({ top:0, behavior:'instant' });  // remonte en haut de page
         current = id;
       }
-      return false;
+      return false; // empêche le lien de modifier l'URL
     }
 
+    // ─────────────────────────────────────────────
+    //  BARRE DE PROGRESSION AU DÉFILEMENT
+    //  Fine ligne en haut de l'écran qui se remplit pendant le scroll
+    // ─────────────────────────────────────────────
     window.addEventListener('scroll', () => {
+      // Hauteur totale qu'on peut faire défiler
       const pct = document.documentElement.scrollHeight - window.innerHeight;
+      // Largeur de la barre = pourcentage de page déjà parcouru
       document.getElementById('progress-bar').style.width = (pct > 0 ? (window.scrollY/pct)*100 : 0) + '%';
     });
 
+    // ─────────────────────────────────────────────
+    //  MENU MOBILE : on referme le menu hamburger après un clic sur un lien
+    // ─────────────────────────────────────────────
     document.querySelectorAll('.nav-links a').forEach(a => {
       a.addEventListener('click', () => document.body.classList.remove('nav-open'));
     });
 
-    function dismissOnboarding() {
-      const bar = document.getElementById('onboarding-bar');
-      if (bar) bar.classList.add('hidden');
+    // ─────────────────────────────────────────────
+    //  POP-UP « MODE OBSERVATION »
+    //  Affichée après 2 s, elle reste à l'écran jusqu'au clic sur la croix.
+    // ─────────────────────────────────────────────
+    function closeTooltip() {
+      document.getElementById('obs-tooltip').classList.remove('visible');
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      show('home');
-      // Masquer la bannière automatiquement après 12 secondes
-      setTimeout(dismissOnboarding, 12000);
-      // Masquer aussi dès qu'on navigue manuellement via le menu
-      document.querySelectorAll('.nav-links a').forEach(a => {
-        a.addEventListener('click', dismissOnboarding);
+    // ─────────────────────────────────────────────
+    //  CARROUSEL DES CAPTURES (projet ImpriFrais)
+    //  Sur mobile, le glissement est géré nativement par le navigateur.
+    //  Sur ordinateur, ce code permet de « tirer » les images avec la souris.
+    // ─────────────────────────────────────────────
+    (function () {
+      const track = document.getElementById('imprifrais-track');
+      if (!track) return;                       // sécurité si le carrousel est absent
+      let down = false, startX = 0, startScroll = 0;
+
+      // Clic enfoncé : on mémorise le point de départ
+      track.addEventListener('mousedown', e => {
+        down = true; startX = e.pageX; startScroll = track.scrollLeft;
+        track.classList.add('dragging'); e.preventDefault();
       });
+      // Souris déplacée : on fait défiler le carrousel du même écart
+      window.addEventListener('mousemove', e => {
+        if (down) track.scrollLeft = startScroll - (e.pageX - startX);
+      });
+      // Clic relâché : on recale doucement sur l'image la plus proche
+      window.addEventListener('mouseup', () => {
+        if (!down) return;
+        down = false; track.classList.remove('dragging');
+        const w = track.clientWidth;
+        track.scrollTo({ left: Math.round(track.scrollLeft / w) * w, behavior: 'smooth' });
+      });
+    })();
+
+    // ─────────────────────────────────────────────
+    //  INITIALISATION : s'exécute quand la page est chargée
+    // ─────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', () => {
+      show('home'); // on démarre sur l'accueil
+
+      // Affiche la pop-up au bout de 2 secondes (elle ne disparaît plus toute seule)
       const tip = document.getElementById('obs-tooltip');
-      if (tip) {
-        setTimeout(() => { tip.classList.add('visible'); setTimeout(() => tip.classList.remove('visible'), 4000); }, 2000);
-      }
+      if (tip) setTimeout(() => tip.classList.add('visible'), 2000);
     });
   </script>
 
@@ -1241,11 +1272,14 @@
   // ═══════════════════════════════════════════════════════
   //  SCENE / CAMERA / RENDERER
   // ═══════════════════════════════════════════════════════
+  // Scène 3D : contient les étoiles, les lignes et les étiquettes
+  // La caméra est placée au centre : on regarde le ciel depuis l'intérieur d'une sphère
   var scene  = new THREE.Scene();
   var camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.01, 2000);
   camera.position.set(0, 0, 0);
   camera.rotation.order = 'YXZ';
 
+  // Moteur de rendu WebGL, dessiné dans le <canvas> de la page (fond transparent)
   var canvas   = document.getElementById('hero-canvas');
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -1303,6 +1337,7 @@
   // ═══════════════════════════════════════════════════════
   //  ÉTAT GLOBAL
   // ═══════════════════════════════════════════════════════
+  // Variables d'état partagées par tout le planétarium
   var stars       = {};   // id BSC5 → { v:Vector3, name:string }
   var star3DByName= {};   // nom → Vector3 (pour notre catalogue)
   var allConstLines = []; // { name, line3D }
@@ -1415,6 +1450,7 @@
   // ═══════════════════════════════════════════════════════
   //  UI — TOOLTIP + PANNEAU
   // ═══════════════════════════════════════════════════════
+  // Petite infobulle qui suit la souris et affiche le nom de la constellation survolée
   var tooltip = document.createElement('div');
   tooltip.style.cssText = 'position:fixed;pointer-events:none;z-index:9999;'+
     'background:rgba(4,8,15,0.93);border:1px solid rgba(200,169,109,0.50);'+
@@ -1423,6 +1459,7 @@
     'opacity:0;transition:opacity 0.12s;backdrop-filter:blur(8px);white-space:nowrap;';
   document.body.appendChild(tooltip);
 
+  // Panneau d'information (nom + histoire) affiché au clic sur une constellation
   var panel = document.createElement('div');
   panel.style.cssText = 'position:fixed;bottom:28px;left:50%;'+
     'transform:translateX(-50%) translateY(18px);z-index:9998;'+
@@ -1629,12 +1666,15 @@
   // ═══════════════════════════════════════════════════════
   //  MODE OBSERVATION
   // ═══════════════════════════════════════════════════════
+  // obsMode = true quand on est en « mode observation » ; isDragging = true pendant le glisser
   var obsMode    = false;
   var isDragging = false;
   var dragStartX = 0, dragStartY = 0;
   var dragYaw    = 0.0, dragPitch = 0.5;
   var hintTimer  = null;
 
+  // Appelée par le bouton « Observer » : active ou désactive le mode observation
+  // (masque le contenu, change le champ de vision, remet la vue à zéro en sortant)
   window.toggleObs = function() {
     obsMode = !obsMode;
     var body  = document.body;
@@ -1659,6 +1699,8 @@
   };
 
   var obsOverlay = document.getElementById('obs-overlay');
+  // Glisser à la souris : on mesure le déplacement pour faire pivoter la caméra
+  // (touch* = même principe sur écran tactile)
   obsOverlay.addEventListener('mousedown', function(e) {
     isDragging=true; dragStartX=e.clientX; dragStartY=e.clientY;
     obsOverlay.classList.add('dragging'); e.preventDefault();
@@ -1744,6 +1786,7 @@
   // ═══════════════════════════════════════════════════════
   //  ANIMATION
   // ═══════════════════════════════════════════════════════
+  // Vitesse de rotation du ciel (très lente, effet « rotation de la Terre »)
   var RATE = 0.000008;
   var animPaused = false; // Pause quand l'onglet est en arrière-plan
 
